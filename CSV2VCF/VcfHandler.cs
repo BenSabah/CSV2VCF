@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text;
 
@@ -8,38 +9,48 @@ namespace CSV2VCF
     {
         static public bool CreateMergedVcfFile(string i_pathOfSingleFile, VcfObject[] i_VcfObjects)
         {
-            try
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < i_VcfObjects.Length; i++)
             {
-                StringBuilder sb = new StringBuilder();
-                for (int i = 0; i < i_VcfObjects.Length; i++)
-                {
-                    sb.Append(i_VcfObjects[i].CreateVcfDataString());
-                }
-                Utils.writeDataToFile(i_pathOfSingleFile, sb.ToString());
-                return true;
+                sb.Append(i_VcfObjects[i].CreateVcfDataString());
             }
-            catch (Exception)
-            {
-                return false;
-            }
+            Utils.writeDataToFile(i_pathOfSingleFile, sb.ToString());
+            return true;
         }
 
         static public bool CreateMultipleVcfFiles(string i_pathOfFolderForFiles, VcfObject[] i_VcfObjects)
         {
-            try
+            Directory.CreateDirectory(i_pathOfFolderForFiles);
+            char[] invalidChars = Path.GetInvalidFileNameChars();
+            HashSet<string> usedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            for (int i = 0; i < i_VcfObjects.Length; i++)
             {
-                Directory.CreateDirectory(i_pathOfFolderForFiles);
-                foreach (VcfObject currentVcfObj in i_VcfObjects)
+                VcfObject currentVcfObj = i_VcfObjects[i];
+                string rawName = currentVcfObj.GetName().Trim();
+                if (string.IsNullOrEmpty(rawName))
                 {
-                    string path = Path.Combine(i_pathOfFolderForFiles, currentVcfObj.GetName() + ".vcf");
-                    Utils.writeDataToFile(path, currentVcfObj.CreateVcfDataString());
+                    rawName = "contact_" + (i + 1);
                 }
-                return true;
+
+                string baseName = string.Join("_", rawName.Split(invalidChars, StringSplitOptions.RemoveEmptyEntries));
+                if (string.IsNullOrEmpty(baseName))
+                {
+                    baseName = "contact_" + (i + 1);
+                }
+
+                string uniqueName = baseName;
+                int suffix = 2;
+                while (!usedNames.Add(uniqueName))
+                {
+                    uniqueName = baseName + "_" + suffix;
+                    suffix++;
+                }
+
+                string path = Path.Combine(i_pathOfFolderForFiles, uniqueName + ".vcf");
+                Utils.writeDataToFile(path, currentVcfObj.CreateVcfDataString());
             }
-            catch (Exception)
-            {
-                return false;
-            }
+            return true;
         }
     }
 }

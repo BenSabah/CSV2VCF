@@ -5,58 +5,91 @@ namespace CSV2VCF
 {
     public class VcfObject
     {
-        //TODO add sanitation of "\n" ":" etc...
-
         static string Vcf_Format = @"" +
          "BEGIN:VCARD\r\n" +
          "VERSION:3.0\r\n" +
          "N:{0}\r\n" +
          "FN:{0}\r\n" +
-         "TEL;TYPE=cell,voice;VALUE=uri:{1}\r\n" +
+         "TEL;TYPE=cell,voice:{1}\r\n" +
          "END:VCARD\r\n";
 
-        Dictionary<string, string> vcfData;
-
-        public VcfObject(Dictionary<string, string> i_vcfData)
+        private static string escapeVcfText(string value)
         {
-            vcfData = new Dictionary<string, string>(i_vcfData);
+            if (string.IsNullOrEmpty(value))
+            {
+                return string.Empty;
+            }
+
+            return value
+                .Replace("\\", "\\\\")
+                .Replace(";", "\\;")
+                .Replace(",", "\\,")
+                .Replace("\r\n", "\\n")
+                .Replace("\n", "\\n")
+                .Replace("\r", "\\n");
+        }
+
+        private static string sanitizePhone(string value)
+        {
+            if (string.IsNullOrEmpty(value))
+            {
+                return string.Empty;
+            }
+
+            return value
+                .Replace("\r", string.Empty)
+                .Replace("\n", string.Empty)
+                .Trim();
+        }
+
+        public enum VcfProperties
+        {
+            e_title,
+            e_Name,
+            e_Number
+        }
+
+        Dictionary<VcfProperties, string> vcfData;
+
+        public VcfObject(Dictionary<VcfProperties, string> i_vcfData)
+        {
+            vcfData = i_vcfData != null
+                ? new Dictionary<VcfProperties, string>(i_vcfData)
+                : new Dictionary<VcfProperties, string>();
         }
 
         public VcfObject(string name, string number)
         {
-
-
+            vcfData = new Dictionary<VcfProperties, string>();
+            SetValue(VcfProperties.e_Name, name ?? string.Empty);
+            SetValue(VcfProperties.e_Number, number ?? string.Empty);
         }
 
-        private void SetValue(object title, string name)
+        public void SetValue(VcfProperties prop, string value)
         {
-            throw new NotImplementedException();
+            vcfData[prop] = value ?? string.Empty;
         }
 
-        public void SetValue(VcfProperty prop, string value)
+        public bool TryGetValue(VcfProperties prop, out string value)
         {
-        }
-
-        public bool TryGetValue(VcfProperty prop, out string value)
-        {
-            value = "";
-            return false;
+            return vcfData.TryGetValue(prop, out value);
         }
 
         public string GetName()
         {
-            return "";
+            TryGetValue(VcfProperties.e_Name, out string name);
+            return name ?? string.Empty;
         }
 
         public string GetNumber()
         {
-            return "";
+            TryGetValue(VcfProperties.e_Number, out string number);
+            return number ?? string.Empty;
         }
 
         public string CreateVcfDataString()
         {
-
-            return string.Format(Vcf_Format, GetName(), GetNumber());
+            return string.Format(Vcf_Format, escapeVcfText(GetName()), sanitizePhone(GetNumber()));
         }
 
         public override string ToString()

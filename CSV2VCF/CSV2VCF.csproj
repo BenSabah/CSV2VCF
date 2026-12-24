@@ -5,10 +5,10 @@
     <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
     <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
     <ProjectGuid>{6B829496-CC6E-4853-9E17-4D809A57DCB0}</ProjectGuid>
-    <OutputType>Exe</OutputType>
+    <OutputType>WinExe</OutputType>
     <RootNamespace>CSV2VCF</RootNamespace>
     <AssemblyName>CSV2VCF</AssemblyName>
-    <TargetFrameworkVersion>v4.6.1</TargetFrameworkVersion>
+    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
     <FileAlignment>512</FileAlignment>
     <TargetFrameworkProfile />
   </PropertyGroup>
@@ -50,12 +50,6 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="ClipboardPaster.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="ClipboardPaster.Designer.cs">
-      <DependentUpon>ClipboardPaster.cs</DependentUpon>
-    </Compile>
     <Compile Include="MainForm.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -67,10 +61,6 @@
     <Compile Include="VcfHandler.cs" />
     <Compile Include="Utils.cs" />
     <Compile Include="VcfObject.cs" />
-    <Compile Include="VcfProperties.cs" />
-    <EmbeddedResource Include="ClipboardPaster.resx">
-      <DependentUpon>ClipboardPaster.cs</DependentUpon>
-    </EmbeddedResource>
     <EmbeddedResource Include="MainForm.resx">
       <DependentUpon>MainForm.cs</DependentUpon>
     </EmbeddedResource>

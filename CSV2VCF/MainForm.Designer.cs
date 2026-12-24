@@ -33,6 +33,7 @@
             this.Button_CreateVCF = new System.Windows.Forms.Button();
             this.TextBox_CsvFilePath_ = new System.Windows.Forms.TextBox();
             this.Button_CSVLoading = new System.Windows.Forms.Button();
+            this.Button_Clear = new System.Windows.Forms.Button();
             this.Checkbox_MergeVCFs = new System.Windows.Forms.CheckBox();
             this.tableLayoutPanel1 = new System.Windows.Forms.TableLayoutPanel();
             this.comboBox_Number = new System.Windows.Forms.ComboBox();
@@ -40,6 +41,7 @@
             this.label1 = new System.Windows.Forms.Label();
             this.ComboBox_Name = new System.Windows.Forms.ComboBox();
             this.Checkbox_IgnoreFirstLine = new System.Windows.Forms.CheckBox();
+            this.label_TableTitle = new System.Windows.Forms.Label();
             this.dataGridView_ClipboardData = new System.Windows.Forms.DataGridView();
             this.Column1 = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.Column2 = new System.Windows.Forms.DataGridViewTextBoxColumn();
@@ -70,11 +72,21 @@
             // 
             this.Button_CSVLoading.Location = new System.Drawing.Point(11, 11);
             this.Button_CSVLoading.Name = "Button_CSVLoading";
-            this.Button_CSVLoading.Size = new System.Drawing.Size(409, 44);
+            this.Button_CSVLoading.Size = new System.Drawing.Size(307, 44);
             this.Button_CSVLoading.TabIndex = 3;
             this.Button_CSVLoading.Text = "Load CSV file";
             this.Button_CSVLoading.UseVisualStyleBackColor = true;
             this.Button_CSVLoading.Click += new System.EventHandler(this.Button_CSVLoading_Click);
+            // 
+            // Button_Clear
+            // 
+            this.Button_Clear.Location = new System.Drawing.Point(324, 11);
+            this.Button_Clear.Name = "Button_Clear";
+            this.Button_Clear.Size = new System.Drawing.Size(96, 44);
+            this.Button_Clear.TabIndex = 11;
+            this.Button_Clear.Text = "Clear";
+            this.Button_Clear.UseVisualStyleBackColor = true;
+            this.Button_Clear.Click += new System.EventHandler(this.Button_Clear_Click);
             // 
             // Checkbox_MergeVCFs
             // 
@@ -166,6 +178,18 @@
             this.Checkbox_IgnoreFirstLine.TabIndex = 8;
             this.Checkbox_IgnoreFirstLine.Text = "Ignore First Line";
             this.Checkbox_IgnoreFirstLine.UseVisualStyleBackColor = true;
+            this.Checkbox_IgnoreFirstLine.CheckedChanged += new System.EventHandler(this.Checkbox_IgnoreFirstLine_CheckedChanged);
+            // 
+            // label_TableTitle
+            // 
+            this.label_TableTitle.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) 
+            | System.Windows.Forms.AnchorStyles.Right)));
+            this.label_TableTitle.Location = new System.Drawing.Point(426, 12);
+            this.label_TableTitle.Name = "label_TableTitle";
+            this.label_TableTitle.Size = new System.Drawing.Size(394, 18);
+            this.label_TableTitle.TabIndex = 10;
+            this.label_TableTitle.Text = "Preview";
+            this.label_TableTitle.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             // 
             // dataGridView_ClipboardData
             // 
@@ -191,7 +215,7 @@
             this.Column1,
             this.Column2});
             this.dataGridView_ClipboardData.EnableHeadersVisualStyles = false;
-            this.dataGridView_ClipboardData.Location = new System.Drawing.Point(426, 12);
+            this.dataGridView_ClipboardData.Location = new System.Drawing.Point(426, 33);
             this.dataGridView_ClipboardData.Name = "dataGridView_ClipboardData";
             this.dataGridView_ClipboardData.RowHeadersBorderStyle = System.Windows.Forms.DataGridViewHeaderBorderStyle.None;
             this.dataGridView_ClipboardData.RowHeadersVisible = false;
@@ -199,7 +223,7 @@
             this.dataGridView_ClipboardData.ShowCellErrors = false;
             this.dataGridView_ClipboardData.ShowCellToolTips = false;
             this.dataGridView_ClipboardData.ShowEditingIcon = false;
-            this.dataGridView_ClipboardData.Size = new System.Drawing.Size(394, 328);
+            this.dataGridView_ClipboardData.Size = new System.Drawing.Size(394, 307);
             this.dataGridView_ClipboardData.TabIndex = 9;
             // 
             // Column1
@@ -217,12 +241,14 @@
             this.AutoScaleDimensions = new System.Drawing.SizeF(8F, 16F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(832, 353);
+            this.Controls.Add(this.label_TableTitle);
             this.Controls.Add(this.dataGridView_ClipboardData);
             this.Controls.Add(this.Checkbox_IgnoreFirstLine);
             this.Controls.Add(this.tableLayoutPanel1);
             this.Controls.Add(this.Checkbox_MergeVCFs);
             this.Controls.Add(this.Button_CreateVCF);
             this.Controls.Add(this.TextBox_CsvFilePath_);
+            this.Controls.Add(this.Button_Clear);
             this.Controls.Add(this.Button_CSVLoading);
             this.Icon = ((System.Drawing.Icon)(resources.GetObject("$this.Icon")));
             this.Name = "MainForm";
@@ -241,6 +267,7 @@
         private System.Windows.Forms.Button Button_CreateVCF;
         private System.Windows.Forms.TextBox TextBox_CsvFilePath_;
         private System.Windows.Forms.Button Button_CSVLoading;
+        private System.Windows.Forms.Button Button_Clear;
         private System.Windows.Forms.CheckBox Checkbox_MergeVCFs;
         private System.Windows.Forms.TableLayoutPanel tableLayoutPanel1;
         private System.Windows.Forms.Label label2;
@@ -248,6 +275,7 @@
         private System.Windows.Forms.ComboBox comboBox_Number;
         private System.Windows.Forms.ComboBox ComboBox_Name;
         private System.Windows.Forms.CheckBox Checkbox_IgnoreFirstLine;
+        private System.Windows.Forms.Label label_TableTitle;
         private System.Windows.Forms.DataGridView dataGridView_ClipboardData;
         private System.Windows.Forms.DataGridViewTextBoxColumn Column1;
         private System.Windows.Forms.DataGridViewTextBoxColumn Column2;

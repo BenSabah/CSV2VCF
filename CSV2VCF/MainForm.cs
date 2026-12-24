@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Windows.Forms;
 
@@ -11,24 +12,80 @@ namespace CSV2VCF
         int m_indexOfName = 0;
         int m_indexOfNumber = 1;
         string[][] m_tableData;
+        bool m_updatingSelectors = false;
 
         public MainForm(string[][] i_data)
         {
-
             InitializeComponent();
-            if (i_data != null) { updateTableData(i_data); }
-        }
-
-        private void ClipboardChanged(object sender, EventArgs e)
-        {
-            // Handle your clipboard update here, debug logging example:
-            if (Clipboard.ContainsText())
+            if (i_data != null && i_data.Length > 0)
             {
-                //Console.WriteLine(Clipboard.GetText());
+                loadTableAndSelectors(i_data);
             }
         }
 
+        private int getMaxColumnCount(string[][] data)
+        {
+            int maxCols = 0;
+            for (int i = 0; i < data.Length; i++)
+            {
+                if (data[i] != null && data[i].Length > maxCols)
+                {
+                    maxCols = data[i].Length;
+                }
+            }
+            return maxCols;
+        }
 
+        private string[] buildColumnLabels(string[][] data, int columnCount)
+        {
+            string[] labels = new string[columnCount];
+
+            for (int c = 0; c < columnCount; c++)
+            {
+                if (data.Length > 0 && data[0] != null && c < data[0].Length && !string.IsNullOrWhiteSpace(data[0][c]))
+                {
+                    labels[c] = data[0][c].Trim();
+                }
+                else
+                {
+                    labels[c] = "Column " + (c + 1);
+                }
+            }
+
+            return labels;
+        }
+
+        private void loadTableAndSelectors(string[][] data)
+        {
+            m_tableData = data;
+            int colCount = getMaxColumnCount(data);
+            m_indexOfName = 0;
+            m_indexOfNumber = colCount > 1 ? 1 : 0;
+
+            refreshSelectors(colCount);
+            updateTableData(data, colCount);
+        }
+
+        private void refreshSelectors(int colCount)
+        {
+            string[] labels = buildColumnLabels(m_tableData, colCount);
+
+            m_updatingSelectors = true;
+            ComboBox_Name.Items.Clear();
+            ComboBox_Name.Items.AddRange(labels);
+            comboBox_Number.Items.Clear();
+            comboBox_Number.Items.AddRange(labels);
+
+            if (colCount > 0)
+            {
+                if (m_indexOfName >= colCount) { m_indexOfName = 0; }
+                if (m_indexOfNumber >= colCount) { m_indexOfNumber = colCount > 1 ? 1 : 0; }
+
+                ComboBox_Name.SelectedIndex = m_indexOfName;
+                comboBox_Number.SelectedIndex = m_indexOfNumber;
+            }
+            m_updatingSelectors = false;
+        }
 
         private void Button_CSVLoading_Click(object sender, EventArgs e)
         {
@@ -39,26 +96,39 @@ namespace CSV2VCF
             if (theDialog.ShowDialog() == DialogResult.OK)
             {
                 string path = theDialog.FileName;
-                Utils.ReadCsvFileAs2dArray(path, out string[][] data);
+                if (!Utils.ReadCsvFileAs2dArray(path, out string[][] data) || data == null || data.Length == 0)
+                {
+                    displayResult(false, "Failed to read CSV file or file is empty:\n" + path);
+                    return;
+                }
+
                 TextBox_CsvFilePath_.Text = path;
-
-                updateSelectors(data[0]);
-                updateTableData(data);
-
-                ComboBox_Name.SelectedIndex = m_indexOfName;
-                comboBox_Number.SelectedIndex = m_indexOfNumber;
-
-                Button_CreateVCF.Enabled = true;
+                loadTableAndSelectors(data);
             }
         }
 
         private void Button_CreateVCF_Click(object sender, EventArgs e)
         {
-            string path = TextBox_CsvFilePath_.Text;
-            string outputPath = path.Substring(0, path.LastIndexOf('.'));
+            if (m_tableData == null || m_tableData.Length == 0)
+            {
+                displayResult(false, "No data loaded to convert.");
+                return;
+            }
+
             bool mergeToSingleFile = Checkbox_MergeVCFs.Checked;
+            string outputPath = resolveOutputPath(mergeToSingleFile);
+            if (string.IsNullOrEmpty(outputPath))
+            {
+                return;
+            }
 
             VcfObject[] VcfObjects = convertTableToVcfObjects(m_tableData);
+            if (VcfObjects.Length == 0)
+            {
+                displayResult(false, "No valid rows found to convert.");
+                return;
+            }
+
             string result = string.Empty;
             bool operationSuccefull = false;
 
@@ -66,7 +136,6 @@ namespace CSV2VCF
             {
                 if (mergeToSingleFile)
                 {
-                    outputPath += ".vcf";
                     result = "Created VCF file:\n" + outputPath;
                     operationSuccefull = VcfHandler.CreateMergedVcfFile(outputPath, VcfObjects);
                 }
@@ -85,6 +154,34 @@ namespace CSV2VCF
             Trace.WriteLine(result);
         }
 
+        private string resolveOutputPath(bool mergeToSingleFile)
+        {
+            string path = TextBox_CsvFilePath_.Text;
+            if (!string.IsNullOrWhiteSpace(path))
+            {
+                int dotIndex = path.LastIndexOf('.');
+                string basePath = dotIndex > 0 ? path.Substring(0, dotIndex) : path;
+                return mergeToSingleFile ? basePath + ".vcf" : basePath;
+            }
+
+            if (mergeToSingleFile)
+            {
+                using (SaveFileDialog saveDialog = new SaveFileDialog())
+                {
+                    saveDialog.Title = "Save VCF File";
+                    saveDialog.Filter = "VCF files|*.vcf";
+                    saveDialog.FileName = "contacts.vcf";
+                    return saveDialog.ShowDialog() == DialogResult.OK ? saveDialog.FileName : null;
+                }
+            }
+
+            using (FolderBrowserDialog folderDialog = new FolderBrowserDialog())
+            {
+                folderDialog.Description = "Select folder for VCF files";
+                return folderDialog.ShowDialog() == DialogResult.OK ? folderDialog.SelectedPath : null;
+            }
+        }
+
         private void displayResult(bool operationSuccefull, string result)
         {
             if (operationSuccefull)
@@ -97,39 +194,29 @@ namespace CSV2VCF
             }
         }
 
-        private void updateSelectors(string[] i_dropdownChoices)
-        {
-            ComboBox_Name.Items.Clear();
-            ComboBox_Name.Items.AddRange(i_dropdownChoices);
-            comboBox_Number.Items.Clear();
-            comboBox_Number.Items.AddRange(i_dropdownChoices);
-        }
-
-        private void updateTableData(string[][] i_data)
+        private void updateTableData(string[][] i_data, int colCount)
         {
             clearDataGridViewRow();
-            m_tableData = i_data;
 
-            for (int y = 0; y < m_tableData.Length; y++)
+            int startRow = Checkbox_IgnoreFirstLine.Checked ? 1 : 0;
+            for (int y = startRow; y < i_data.Length; y++)
             {
+                if (i_data[y] == null) { continue; }
+
                 DataGridViewRow row = new DataGridViewRow();
                 row.CreateCells(this.dataGridView_ClipboardData);
 
-                for (int x = 0; x < m_tableData[y].Length; x++)
-                {
-                    try
-                    {
-                        row.Cells[x].Value = m_tableData[y][x];
-                    }
-                    catch (Exception)
-                    {
-                    }
-                }
+                row.Cells[0].Value = m_indexOfName < i_data[y].Length ? i_data[y][m_indexOfName] : string.Empty;
+                row.Cells[1].Value = m_indexOfNumber < i_data[y].Length ? i_data[y][m_indexOfNumber] : string.Empty;
 
                 dataGridView_ClipboardData.Rows.Add(row);
             }
 
-            Button_CreateVCF.Enabled = true;
+            string sourceName = string.IsNullOrWhiteSpace(TextBox_CsvFilePath_.Text)
+                ? "Clipboard"
+                : System.IO.Path.GetFileName(TextBox_CsvFilePath_.Text);
+            label_TableTitle.Text = "Preview of " + sourceName;
+            Button_CreateVCF.Enabled = i_data.Length > startRow;
         }
 
         private void clearDataGridViewRow()
@@ -140,53 +227,110 @@ namespace CSV2VCF
 
         private VcfObject[] convertTableToVcfObjects(string[][] data)
         {
-            VcfObject[] VCFs = new VcfObject[data.Length];
+            List<VcfObject> VCFs = new List<VcfObject>();
+            int startIndex = Checkbox_IgnoreFirstLine.Checked ? 1 : 0;
 
-            for (int i = 0; i < data.Length; i++)
+            for (int i = startIndex; i < data.Length; i++)
             {
-                VCFs[i] = new VcfObject(data[i][0], data[i][1]);
+                if (data[i] == null)
+                {
+                    continue;
+                }
+
+                string name = m_indexOfName < data[i].Length ? data[i][m_indexOfName] : string.Empty;
+                string number = m_indexOfNumber < data[i].Length ? data[i][m_indexOfNumber] : string.Empty;
+
+                if (string.IsNullOrWhiteSpace(name) && string.IsNullOrWhiteSpace(number))
+                {
+                    continue;
+                }
+
+                VCFs.Add(new VcfObject(name, number));
             }
 
-            return VCFs;
+            return VCFs.ToArray();
         }
-
-        private Boolean needToUpdateTable = true;
 
         private void ComboBox_Name_SelectedIndexChanged(object sender, EventArgs e)
         {
-            if (ComboBox_Name.SelectedIndex != m_indexOfName)
+            if (m_updatingSelectors || m_tableData == null || ComboBox_Name.SelectedIndex < 0)
             {
+                return;
+            }
 
-                // if selected the other row.
-                if (needToUpdateTable && ComboBox_Name.SelectedIndex == comboBox_Number.SelectedIndex)
+            int newIndex = ComboBox_Name.SelectedIndex;
+            if (newIndex != m_indexOfName)
+            {
+                if (newIndex == m_indexOfNumber)
                 {
-                    needToUpdateTable = false;
+                    m_updatingSelectors = true;
                     comboBox_Number.SelectedIndex = m_indexOfName;
+                    m_indexOfNumber = m_indexOfName;
+                    m_updatingSelectors = false;
                 }
 
-                Utils.SwapColumns(m_tableData, m_indexOfName, ComboBox_Name.SelectedIndex);
-                m_indexOfName = ComboBox_Name.SelectedIndex;
-                if (needToUpdateTable) { updateTableData(m_tableData); }
-                needToUpdateTable = true;
+                m_indexOfName = newIndex;
+                updateTableData(m_tableData, getMaxColumnCount(m_tableData));
             }
         }
 
         private void comboBox_Number_SelectedIndexChanged(object sender, EventArgs e)
         {
-            if (comboBox_Number.SelectedIndex != m_indexOfNumber)
+            if (m_updatingSelectors || m_tableData == null || comboBox_Number.SelectedIndex < 0)
             {
-                // if selected the other row.
-                if (needToUpdateTable && comboBox_Number.SelectedIndex == ComboBox_Name.SelectedIndex)
+                return;
+            }
+
+            int newIndex = comboBox_Number.SelectedIndex;
+            if (newIndex != m_indexOfNumber)
+            {
+                if (newIndex == m_indexOfName)
                 {
-                    needToUpdateTable = false;
+                    m_updatingSelectors = true;
                     ComboBox_Name.SelectedIndex = m_indexOfNumber;
+                    m_indexOfName = m_indexOfNumber;
+                    m_updatingSelectors = false;
                 }
 
-                Utils.SwapColumns(m_tableData, m_indexOfNumber, comboBox_Number.SelectedIndex);
-                m_indexOfNumber = comboBox_Number.SelectedIndex;
-                if (needToUpdateTable) { updateTableData(m_tableData); }
-                needToUpdateTable = true;
+                m_indexOfNumber = newIndex;
+                updateTableData(m_tableData, getMaxColumnCount(m_tableData));
             }
+        }
+
+        private void Button_Clear_Click(object sender, EventArgs e)
+        {
+            m_tableData = null;
+            m_indexOfName = 0;
+            m_indexOfNumber = 1;
+
+            TextBox_CsvFilePath_.Text = string.Empty;
+
+            m_updatingSelectors = true;
+            ComboBox_Name.Items.Clear();
+            ComboBox_Name.SelectedIndex = -1;
+            ComboBox_Name.Text = string.Empty;
+            comboBox_Number.Items.Clear();
+            comboBox_Number.SelectedIndex = -1;
+            comboBox_Number.Text = string.Empty;
+            m_updatingSelectors = false;
+
+            clearDataGridViewRow();
+            label_TableTitle.Text = "Preview";
+            Checkbox_MergeVCFs.Checked = true;
+            Checkbox_IgnoreFirstLine.Checked = false;
+            Button_CreateVCF.Enabled = false;
+        }
+
+        private void Checkbox_IgnoreFirstLine_CheckedChanged(object sender, EventArgs e)
+        {
+            if (m_tableData == null || m_tableData.Length == 0)
+            {
+                return;
+            }
+
+            int colCount = getMaxColumnCount(m_tableData);
+            refreshSelectors(colCount);
+            updateTableData(m_tableData, colCount);
         }
     }
 }

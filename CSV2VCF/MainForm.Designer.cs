@@ -29,7 +29,6 @@
         private void InitializeComponent()
         {
             System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle1 = new System.Windows.Forms.DataGridViewCellStyle();
-            System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(MainForm));
             this.Button_CreateVCF = new System.Windows.Forms.Button();
             this.TextBox_CsvFilePath_ = new System.Windows.Forms.TextBox();
             this.Button_CSVLoading = new System.Windows.Forms.Button();
@@ -250,7 +249,6 @@
             this.Controls.Add(this.TextBox_CsvFilePath_);
             this.Controls.Add(this.Button_Clear);
             this.Controls.Add(this.Button_CSVLoading);
-            this.Icon = ((System.Drawing.Icon)(resources.GetObject("$this.Icon")));
             this.Name = "MainForm";
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
             this.Text = "CSV to VCF - 4Li";

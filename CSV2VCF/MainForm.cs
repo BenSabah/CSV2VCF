@@ -1,6 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Drawing;
+using System.IO;
+using System.Reflection;
 using System.Windows.Forms;
 
 namespace CSV2VCF
@@ -17,9 +20,21 @@ namespace CSV2VCF
         public MainForm(string[][] i_data)
         {
             InitializeComponent();
+            loadEmbeddedIcon();
             if (i_data != null && i_data.Length > 0)
             {
                 loadTableAndSelectors(i_data);
+            }
+        }
+
+        private void loadEmbeddedIcon()
+        {
+            using (Stream iconStream = Assembly.GetExecutingAssembly().GetManifestResourceStream("CSV2VCF.app.ico"))
+            {
+                if (iconStream != null)
+                {
+                    this.Icon = new Icon(iconStream);
+                }
             }
         }
 

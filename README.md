@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="Assets/app.png" alt="CSV2VCF Icon" width="256" height="256" />
+  <img src="Assets/app.png" alt="CSV2VCF Icon" />
 </p>
 
 <h1 align="center">CSV2VCF</h1>
